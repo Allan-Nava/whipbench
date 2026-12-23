@@ -22,7 +22,7 @@ synced from it one way on every push to `main` that changes this file.
 - Labels: `client`, `measurement`, `benchmark`, `report`, `research`, `release`, `docs`,
   `project`, `tests`, `enhancement`.
 
-## v0.1.0 — The latency method, and a first report that means something <!-- ms: phase=now -->
+## v0.1.0 — The latency method, and a first report that means something <!-- ms: phase=shipped -->
 
 0.0.1 measures packet transit only where the server forwards abs-capture-time, and the
 first server tried does not negotiate it. This milestone decides how whipbench measures
@@ -128,7 +128,80 @@ method and WB-5 is in `evals/`.**
   — and the loop is counted in frames, not seconds (D3).
   <!-- wb: prio=high size=L labels=measurement,client ver=0.1.0 -->
 
-## v0.2.0 — Simulcast, layer switches and metrics <!-- ms: phase=next -->
+## v0.2.0 — One-way delay in depth, and the client's own resources <!-- ms: phase=shipped -->
+
+What sits around the headline figure: which frames it samples, how it splits, how it looks
+while a run is going, and whether the client itself was the limit. Shipped before
+simulcast, whose items moved to v0.2.1, so that the security fixes in pion/dtls and
+x/net reach the released binaries.
+
+- [x] **WB-40 — Topology, clock and comparability in the report**: what makes two delay
+  figures comparable (WB-1, D6 and D8). Every report gains `topology` (`single-process`
+  or `split`) and `clock` (`method`, `offsetMs`, `uncertaintyMs`, `stepDetected`), and no
+  host names. In `run` the method is `monotonic` for the fingerprint or `same-wall-clock`
+  for the stamp, and wall-clock and monotonic elapsed time more than 0.1 ms apart at run
+  end set `stepDetected`; in `view` the offset comes from WB-3's exchange, or the method
+  is `none` and the figure `comparable: false`. Each source gets one block — source,
+  available, reason, frames, samples, invalid, rewritten, unmatched, the summary in ms,
+  uncertaintyMs, comparable, notComparableReason — and never a number when unavailable.
+  Two reports rank only if both are comparable, share scenario, clip and source, and
+  carry an uncertainty of 1 ms or less. `sourcesDisagree` flags a forwarded stamp whose
+  p50 differs from the fingerprint's beyond the uncertainty; nothing is averaged, and
+  there is no merged best source.
+  Done 2026-10-04: `topology` and `clock` on every report, `monotonic` with a step check in
+  `run` — per one-second interval, beyond a 500 ppm slew, since the whole-run 0.1 ms bound
+  flagged a laptop's steady 2.8 ppm drift on every run — and `none` in `view` (WB-3 fills it), `uncertaintyMs`, `comparable` and
+  `notComparableReason` on every one-way delay block, and `report.Rankable` for WB-21;
+  `rewritten` and `sourcesDisagree` wait for WB-39's second source.
+  <!-- wb: prio=high size=M labels=report,measurement ver=0.1.0 -->
+- [x] **WB-41 — Sample window and retransmission beside delay**: what one-way delay is
+  sampled over, and what sits next to it (WB-1, D7). A new scenario key
+  `excludeFirstSeconds` (default 5) drops each viewer's first seconds, counted from its
+  own first RTP packet; `warmupSeconds` keeps its meaning. Beside one-way delay go the
+  NACKs each viewer sent (pion's stats interceptor, registered with the default
+  interceptors in `internal/rtc/rtc.go` and never read) and `lateCompletedFrames`,
+  frames whose gap was filled after their marker arrived; RTX stays unnegotiated. The
+  1% histogram stays; the Method line says "±0.5 % of value" and values print to 0.1 ms.
+  Open: whether the stats interceptor's NACK count means NACKs sent, and how recovered
+  packets relate to `tooLate` in `internal/rtpstats/rtpstats.go`.
+  Done 2026-10-05: `excludeFirstSeconds` (default 5, 0 allowed) sets frames inside each
+  viewer's window aside in `excludedFrames`, for the report, the split and the live series
+  alike; every block counts `lateCompletedFrames` and every viewer `nacksSent`. Both open
+  questions settled from source: pion's stats interceptor never sees the NACK generator's
+  NACKs, which the default registration puts beneath it, so `rtc.NACKCounter` counts
+  them ahead of the defaults; a retransmission counts as received, never `tooLate`, so
+  `lost` is what never arrived.
+  <!-- wb: prio=med size=M labels=measurement,report ver=0.2.0 -->
+- [x] **WB-42 — Live one-way delay series with a source label**: a Prometheus histogram of
+  WB-38's per-frame figure, `whipbench_one_way_delay_seconds{source="fingerprint"}`, so a
+  long run shows the headline while it runs. WB-38 opened none (its D8): an unlabelled
+  series would change meaning when WB-39's `stamp` source lands, and
+  `internal/metrics/metrics_test.go` keeps the name shut until the label exists.
+  Done 2026-10-05: each viewer observes the sample where its report block takes it, on
+  buckets from 0.1 ms to 1 s, with the source values fixed in `metrics.OneWayDelaySources`
+  and no per-viewer label; a `view` declares the series with no sample, and the guard now
+  admits the name only with a known `source` label.
+  <!-- wb: prio=med size=S labels=report ver=0.2.0 -->
+- [x] **WB-43 — Frame rate for Annex-B clips from the clip**: `clip.Load` reads H.264 at a
+  hard-coded 30 fps (`internal/clip/clip.go:231`), so a clip at another rate is paced and
+  timestamped wrong; take the rate from the SPS timing information or a flag. One-way
+  delay is safe either way — it counts the loop in frames (WB-38, D3) — the pacing is not.
+  Done 2026-10-04: `internal/clip/sps.go` reads `timing_info` from the first SPS (profiles
+  with scaling lists, every POC type, emulation prevention), `publish --fps` gives or
+  overrides it, and a stream with neither is refused; checked on x264 clips at 24, 25,
+  29.97 and 60 fps. <!-- wb: prio=low size=S labels=client ver=0.1.0 -->
+- [x] **WB-44 — One-way delay split by keyframe and delta frame**: a keyframe spans many
+  packets and a delta frame few, so their first-to-last spread differs; report both
+  distributions beside the pooled figure, as WB-38's Questions phase deferred (Q3).
+  Done 2026-10-05: every one-way delay block, per viewer and pooled, gains `keyframes`
+  and `deltaFrames` (`samples`, `ms`), split by the clip frame each sample matched where
+  the viewer records it, so the two add up to `samples`; the pooled figure and its
+  comparability are unchanged, and the Markdown adds two rows under it. Over six runs of
+  the round-trip test through the in-process relay, the embedded VP8 clip's pooled p50
+  was 0.9–2.0 ms for keyframes (14 samples a run) against 0.6–0.9 ms for delta frames
+  (about 418). <!-- wb: prio=low size=M labels=measurement,report ver=0.2.0 -->
+
+## v0.2.1 — Simulcast, layer switches and metrics <!-- ms: phase=next -->
 
 - [ ] **WB-15 — Simulcast publishing**: three encodings of the clip (rid h/m/l, pre-encoded
   at three sizes) on one WHIP session, so servers that do simulcast can be measured doing
@@ -167,71 +240,6 @@ method and WB-5 is in `evals/`.**
   (MediaMTX, OvenMediaEngine, Janus), so against those the source would only ever say
   `dropped`: worth building when a server in WB-45's set forwards it, not before.
   <!-- wb: prio=med size=M labels=measurement,client -->
-- [x] **WB-40 — Topology, clock and comparability in the report**: what makes two delay
-  figures comparable (WB-1, D6 and D8). Every report gains `topology` (`single-process`
-  or `split`) and `clock` (`method`, `offsetMs`, `uncertaintyMs`, `stepDetected`), and no
-  host names. In `run` the method is `monotonic` for the fingerprint or `same-wall-clock`
-  for the stamp, and wall-clock and monotonic elapsed time more than 0.1 ms apart at run
-  end set `stepDetected`; in `view` the offset comes from WB-3's exchange, or the method
-  is `none` and the figure `comparable: false`. Each source gets one block — source,
-  available, reason, frames, samples, invalid, rewritten, unmatched, the summary in ms,
-  uncertaintyMs, comparable, notComparableReason — and never a number when unavailable.
-  Two reports rank only if both are comparable, share scenario, clip and source, and
-  carry an uncertainty of 1 ms or less. `sourcesDisagree` flags a forwarded stamp whose
-  p50 differs from the fingerprint's beyond the uncertainty; nothing is averaged, and
-  there is no merged best source.
-  Done 2026-10-04: `topology` and `clock` on every report, `monotonic` with a step check in
-  `run` — per one-second interval, beyond a 500 ppm slew, since the whole-run 0.1 ms bound
-  flagged a laptop's steady 2.8 ppm drift on every run — and `none` in `view` (WB-3 fills it), `uncertaintyMs`, `comparable` and
-  `notComparableReason` on every one-way delay block, and `report.Rankable` for WB-21;
-  `rewritten` and `sourcesDisagree` wait for WB-39's second source.
-  <!-- wb: prio=high size=M labels=report,measurement ver=0.1.0 -->
-- [x] **WB-41 — Sample window and retransmission beside delay**: what one-way delay is
-  sampled over, and what sits next to it (WB-1, D7). A new scenario key
-  `excludeFirstSeconds` (default 5) drops each viewer's first seconds, counted from its
-  own first RTP packet; `warmupSeconds` keeps its meaning. Beside one-way delay go the
-  NACKs each viewer sent (pion's stats interceptor, registered with the default
-  interceptors in `internal/rtc/rtc.go` and never read) and `lateCompletedFrames`,
-  frames whose gap was filled after their marker arrived; RTX stays unnegotiated. The
-  1% histogram stays; the Method line says "±0.5 % of value" and values print to 0.1 ms.
-  Open: whether the stats interceptor's NACK count means NACKs sent, and how recovered
-  packets relate to `tooLate` in `internal/rtpstats/rtpstats.go`.
-  Done 2026-10-05: `excludeFirstSeconds` (default 5, 0 allowed) sets frames inside each
-  viewer's window aside in `excludedFrames`, for the report, the split and the live series
-  alike; every block counts `lateCompletedFrames` and every viewer `nacksSent`. Both open
-  questions settled from source: pion's stats interceptor never sees the NACK generator's
-  NACKs, which the default registration puts beneath it, so `rtc.NACKCounter` counts
-  them ahead of the defaults; a retransmission counts as received, never `tooLate`, so
-  `lost` is what never arrived.
-  <!-- wb: prio=med size=M labels=measurement,report ver=main -->
-- [x] **WB-42 — Live one-way delay series with a source label**: a Prometheus histogram of
-  WB-38's per-frame figure, `whipbench_one_way_delay_seconds{source="fingerprint"}`, so a
-  long run shows the headline while it runs. WB-38 opened none (its D8): an unlabelled
-  series would change meaning when WB-39's `stamp` source lands, and
-  `internal/metrics/metrics_test.go` keeps the name shut until the label exists.
-  Done 2026-10-05: each viewer observes the sample where its report block takes it, on
-  buckets from 0.1 ms to 1 s, with the source values fixed in `metrics.OneWayDelaySources`
-  and no per-viewer label; a `view` declares the series with no sample, and the guard now
-  admits the name only with a known `source` label.
-  <!-- wb: prio=med size=S labels=report ver=main -->
-- [x] **WB-43 — Frame rate for Annex-B clips from the clip**: `clip.Load` reads H.264 at a
-  hard-coded 30 fps (`internal/clip/clip.go:231`), so a clip at another rate is paced and
-  timestamped wrong; take the rate from the SPS timing information or a flag. One-way
-  delay is safe either way — it counts the loop in frames (WB-38, D3) — the pacing is not.
-  Done 2026-10-04: `internal/clip/sps.go` reads `timing_info` from the first SPS (profiles
-  with scaling lists, every POC type, emulation prevention), `publish --fps` gives or
-  overrides it, and a stream with neither is refused; checked on x264 clips at 24, 25,
-  29.97 and 60 fps. <!-- wb: prio=low size=S labels=client ver=0.1.0 -->
-- [x] **WB-44 — One-way delay split by keyframe and delta frame**: a keyframe spans many
-  packets and a delta frame few, so their first-to-last spread differs; report both
-  distributions beside the pooled figure, as WB-38's Questions phase deferred (Q3).
-  Done 2026-10-05: every one-way delay block, per viewer and pooled, gains `keyframes`
-  and `deltaFrames` (`samples`, `ms`), split by the clip frame each sample matched where
-  the viewer records it, so the two add up to `samples`; the pooled figure and its
-  comparability are unchanged, and the Markdown adds two rows under it. Over six runs of
-  the round-trip test through the in-process relay, the embedded VP8 clip's pooled p50
-  was 0.9–2.0 ms for keyframes (14 samples a run) against 0.6–0.9 ms for delta frames
-  (about 418). <!-- wb: prio=low size=M labels=measurement,report ver=main -->
 - [ ] **WB-46 — Count every frame a retransmission completed**: WB-41's
   `lateCompletedFrames` counts a frame one of whose packets arrived after the frame's last
   packet; a frame whose last packet was itself the retransmitted one is not counted, and
