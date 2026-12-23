@@ -92,10 +92,9 @@ Do not weaken these; they are what makes a number from whipbench worth quoting.
 - **MediaMTX v1.21.1** negotiates abs-capture-time on neither its WHIP nor its WHEP
   answer; in Docker on macOS it needs `MTX_WEBRTCADDITIONALHOSTS=127.0.0.1` and the UDP
   port published for a client on the host to connect (2026-10-01, `evals/`).
-- **golangci-lint v2.12.2 on Go 1.27**: the release binary is built with Go 1.26 and
-  refuses the module; built with `goinstall`, its staticcheck/unused IR builder
-  (honnef.co/go/tools v0.7.0) panics on Go 1.27's `internal/poll`, so CI runs it with
-  those two disabled (2026-10-01). Lift that when a release handles 1.27.
+- **golangci-lint on Go 1.27** needs v2.16.0, built with `goinstall`: v2.12.2 cannot
+  type-check Go 1.27.4's standard library. staticcheck and unused, off until then, run
+  again (2026-12-23).
 - **pion's stats interceptor never sees a NACK the NACK generator sends**: interceptor
   v0.1.49's chain wraps RTCP writers in registration order (`chain.go:28-34`), the
   generator writes to the writer it was bound with (`pkg/nack/generator_interceptor.go:82-95`,

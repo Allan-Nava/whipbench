@@ -104,7 +104,13 @@ func TestSplitRunMeasuresTheClockPeer(t *testing.T) {
 	go func() {
 		served <- clocksync.Serve(ctx, conn, func() time.Time { return time.Now().Add(250 * time.Millisecond) })
 	}()
-	t.Cleanup(func() { cancel(); <-served; _ = conn.Close() })
+	t.Cleanup(func() {
+		cancel()
+		if err := <-served; err != nil {
+			t.Errorf("clock peer: %v", err)
+		}
+		_ = conn.Close()
+	})
 	peer := conn.LocalAddr().String()
 
 	rep, logs := splitRun(t, published(t), peer, 700*time.Millisecond)

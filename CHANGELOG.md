@@ -65,6 +65,17 @@ versions follow [SemVer](https://semver.org/). Items reference their `WB-n` back
   Markdown's scenario row, delay accounting line, packets line and viewer table gain the
   window, the excluded and late frames, and the NACKs.
 
+### Fixed
+- CI lint runs again on Go 1.27.4 and later: golangci-lint v2.12.2 → v2.16.0, with
+  staticcheck and unused back on.
+
+### Security
+- `github.com/pion/dtls/v3` 3.1.9 → 3.1.14 closes six advisories, two of them critical:
+  a client authentication bypass through premature DTLS 1.2 session caching, and a
+  signature scheme confusion that allowed peer impersonation.
+- `golang.org/x/net` 0.55.0 → 0.56.0: an invalid SVCB or HTTPS record could panic the
+  DNS parser a viewer reaches through mDNS (GO-2026-5942).
+
 ## [0.1.0] — 2026-10-05
 
 The latency method, and a first report that means something. `run` reports one-way delay
