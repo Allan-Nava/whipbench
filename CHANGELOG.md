@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/). Items reference their `WB-n` back
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-23
+
+One-way delay in depth, and two security updates everyone on 0.1.0 should take. The delay
+now has a sample window (WB-41), a split by keyframe and delta frame (WB-44) and a live
+series (WB-42), and a run reports the client's own CPU, goroutines and heap (half of
+WB-17). Simulcast and layer switches move to 0.2.1.
+
 ### Added
 - Live one-way delay series (WB-42): `/metrics` serves
   `whipbench_one_way_delay_seconds{source="fingerprint"}`, a histogram of WB-38's per-frame

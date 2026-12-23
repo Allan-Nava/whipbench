@@ -4,14 +4,15 @@
 
 > This page is **generated** from [BACKLOG.md](BACKLOG.md), the single source of truth for planned work. Regenerate it with `npm run roadmap` after editing the backlog — CI fails when the two disagree.
 
-**46 items · 19 shipped · 27 open · 8 milestones.**
+**46 items · 19 shipped · 27 open · 9 milestones.**
 
 ## At a glance
 
 | Milestone | Phase | Progress | Open | Shipped |
 |---|---|---|---|---|
-| **v0.1.0 — The latency method, and a first report that means something** | now | `##########` 100% | 0 | 8 |
-| **v0.2.0 — Simulcast, layer switches and metrics** | next | `####......` 42% | 7 | 5 |
+| **v0.1.0 — The latency method, and a first report that means something** | shipped | `##########` 100% | 0 | 8 |
+| **v0.2.0 — One-way delay in depth, and the client's own resources** | shipped | `##########` 100% | 0 | 5 |
+| **v0.2.1 — Simulcast, layer switches and metrics** | next | `..........` 0% | 7 | 0 |
 | **v0.3.0 — The comparative report across four servers** | later | `..........` 0% | 5 | 0 |
 | **v0.4.0 — Load from many machines** | later | `..........` 0% | 3 | 0 |
 | **v0.5.0 — whipbench in CI** | later | `..........` 0% | 3 | 0 |
@@ -30,7 +31,15 @@
 - [x] **WB-8** — Ramp phase against the GOP · med · S · measurement · `0.1.0`
 - [x] **WB-38** — One-way delay by frame fingerprint · high · L · measurement, client · `0.1.0`
 
-## v0.2.0 — Simulcast, layer switches and metrics
+## v0.2.0 — One-way delay in depth, and the client's own resources
+
+- [x] **WB-40** — Topology, clock and comparability in the report · high · M · report, measurement · `0.1.0`
+- [x] **WB-41** — Sample window and retransmission beside delay · med · M · measurement, report · `0.2.0`
+- [x] **WB-42** — Live one-way delay series with a source label · med · S · report · `0.2.0`
+- [x] **WB-43** — Frame rate for Annex-B clips from the clip · low · S · client · `0.1.0`
+- [x] **WB-44** — One-way delay split by keyframe and delta frame · low · M · measurement, report · `0.2.0`
+
+## v0.2.1 — Simulcast, layer switches and metrics
 
 - [ ] **WB-15** — Simulcast publishing · high · L · client
 - [ ] **WB-16** — Layer switches · high · M · client, measurement
@@ -38,11 +47,6 @@
 - [ ] **WB-18** — Audio · med · M · client
 - [ ] **WB-19** — STUN, TURN and trickle ICE · low · M · client
 - [ ] **WB-39** — abs-capture-time once per frame · med · M · measurement, client
-- [x] **WB-40** — Topology, clock and comparability in the report · high · M · report, measurement · `0.1.0`
-- [x] **WB-41** — Sample window and retransmission beside delay · med · M · measurement, report · `main`
-- [x] **WB-42** — Live one-way delay series with a source label · med · S · report · `main`
-- [x] **WB-43** — Frame rate for Annex-B clips from the clip · low · S · client · `0.1.0`
-- [x] **WB-44** — One-way delay split by keyframe and delta frame · low · M · measurement, report · `main`
 - [ ] **WB-46** — Count every frame a retransmission completed · low · S · measurement
 
 ## v0.3.0 — The comparative report across four servers
